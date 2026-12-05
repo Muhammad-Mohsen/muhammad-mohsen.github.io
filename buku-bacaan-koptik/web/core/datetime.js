@@ -56,6 +56,7 @@ Date.fromCoptic = (copticMonth, copticDay) => {
 	// ...and just slap it on top of the current greg date
 	const gregorianDate = new Date();
 	gregorianDate.setDate(gregorianDate.getDate() - dayDiff);
+	gregorianDate.setHours(0, 0, 0, 0); // 00:00, so feast dates are whole days (see SeasonEvaluator.exec)
 
 	return gregorianDate;
 }

@@ -35,6 +35,12 @@ export const SaintEvaluator = (() => {
 		return copticDate.getMonth() == date.getMonth() && copticDate.getDate() == date.getDate();
 	}
 
+	// Day of the COPTIC month (1-30). Example: 30 Nov 2026 is Hathor 21, so this gives 21.
+	// Not getDate(): that is the day of the Gregorian month (30), which is a different number.
+	function copticDay() {
+		return Number(copticDate.toCoptic().day);
+	}
+
 	// used in commemorations
 	function modifyDate(i) {
 		// copticDate = this.m_oOriginalCopticDate.addDays(i);
@@ -54,7 +60,7 @@ export const SaintEvaluator = (() => {
 	function isStSimonTheTanner() { return false; }
 	function isStVeronica() { return false; }
 	function isThreeHolyYouth() { return false; }
-	function isStMary() { return copticDate.getDate() == 21; }
+	function isStMary() { return copticDay() == 21; } // the 21st of every Coptic month
 
 	function isStMaryFeast() {
 		return isDate2(Occasions.MESORE_7) || isDate2(Occasions.PASHONS_1) || isDate2(Occasions.KOIAHK_3) || isDate2(Occasions.TOBE_21) || isAssumptionStMary() || isDate2(Occasions.PAONE_21) || isDate2(Occasions.PAREMHOTEP_24);
@@ -86,7 +92,7 @@ export const SaintEvaluator = (() => {
 	}
 
 	function isStPistavros() { return isDate(4, 3); }
-	function isArchangelMichael() { return copticDate.getDate() == 12; }
+	function isArchangelMichael() { return copticDay() == 12; } // the 12th of every Coptic month
 
 	function isArchangelGabriel() {
 		if (!isDate2(Occasions.KOIAHK_22)) {
