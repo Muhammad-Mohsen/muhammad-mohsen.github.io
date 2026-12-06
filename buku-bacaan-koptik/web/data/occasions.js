@@ -109,6 +109,7 @@ export const Occasions = (() => {
 	else NATIVITY_PARAMOUN_START = NATIVITY_PARAMOUN_END;
 
 	const isLeap = Date.isLeap(Thoout1.toCoptic().year);
+	const NEW_YEAR = Thoout1; // isCopticNewYear and isCopticNewYearPeriod use this; it was missing, so both were always false
     const NEW_YEAR_NEXT_YEAR = isLeap ? Thoout1.addDays(366) : Thoout1.addDays(365);
 
 	const THEOPHANY = Date.fromCoptic(5, 11);
@@ -451,6 +452,7 @@ export const Occasions = (() => {
 		DAY_AFTER_NATIVITY,
 		NATIVITY_PARAMOUN_START,
 		NATIVITY_PARAMOUN_END,
+		NEW_YEAR,
 		NEW_YEAR_NEXT_YEAR,
 		THEOPHANY,
 		DAY_AFTER_THEOPHANY,

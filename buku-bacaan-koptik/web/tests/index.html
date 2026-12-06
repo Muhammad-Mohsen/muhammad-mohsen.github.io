@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<title>Tests</title>
+	<style>
+		body { font-family: monospace; margin: 24px; }
+		.pass { color: #1a7f37; }
+		.fail { color: #cf222e; }
+		.fail pre { margin: 2px 0 8px 24px; }
+		#summary { font-size: 18px; font-weight: bold; margin-bottom: 16px; }
+	</style>
+</head>
+<body>
+	<div id="summary">Running...</div>
+	<div id="results"></div>
+
+	<!-- same globals the app loads first -->
+	<script type="module" src="../core/datetime.js"></script>
+	<script type="module" src="../core/ext.js"></script>
+
+	<!-- add new test files here -->
+	<script type="module" src="./season-evaluator.test.js"></script>
+
+	<script type="module">
+		import { run } from './test-lib.js';
+		run();
+	</script>
+</body>
+</html>

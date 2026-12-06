@@ -20,7 +20,9 @@ export const SeasonEvaluator = (() => {
 	function exec(elem, date) {
 		if (!elem.getRootNode().documentElement) return true; // already removed
 		element = elem;
-		copticDate = date;
+		// A season covers the whole day, so drop the clock time: compare days, not hours.
+		// Example: feast dates are at 00:00. A chosen date of 7 Jan at 10:15 must still match Nativity (7 Jan 00:00).
+		copticDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
 		let expression = element.getAttribute('id');
 
@@ -49,7 +51,9 @@ export const SeasonEvaluator = (() => {
 		// customary prayers
 		const displayNonCustomaryPrayers = SettingsPage.getAll().nonCustomaryPrayers;
 		if (isForced('Joyful29thOfTheMonthRaw') && token == 'Joyful29thOfTheMonth') return displayNonCustomaryPrayers;
-		if (token == 'Annunciation') return !displayNonCustomaryPrayers;
+		// Annunciation: no special case here. The last line of this function calls isAnnunciation(), which checks the date.
+		// (A line here used to return !displayNonCustomaryPrayers. The setting is the text 'true' or 'false', and any
+		// non-empty text counts as true, so !'false' is false: Annunciation never showed, not even on 7 Apr.)
 
 		if (SaintEvaluator.isSaint(token)) return SaintEvaluator.exec(token, copticDate);
 
@@ -133,7 +137,7 @@ export const SeasonEvaluator = (() => {
 		else if (isGreatFastSpecialSeason(str)) startFrom = Occasions.GREAT_FAST_MONDAY_1;
 
 		const addedDays = parseInt(str.split('.')?.[1]) - 1;
-		if (!addedDays) return false;
+		if (isNaN(addedDays)) return false; // was `!addedDays`: GreatFast.1 gives 0 added days, and !0 is true, so day 1 never matched
 
 		return copticDate.equals(startFrom.addDays(addedDays));
 	}
@@ -184,7 +188,11 @@ export const SeasonEvaluator = (() => {
 	function getFirstDayOfKoiahk() { return Occasions.KOIAHK_1 < Occasions.FIRST_SUNDAY_OF_KOIAHK ? Occasions.KOIAHK_1 : Occasions.FIRST_SUNDAY_OF_KOIAHK; }
 
 	function isGregorianDay(i) { return copticDate.getDay() == i; }
-	function isCopticDay(i) { return copticDate.toCoptic().day == i; }
+	// Is the chosen day this weekday? i is a weekday number: Sunday 0, Monday 1, ... Saturday 6 (Date.SUNDAY ... Date.SATURDAY).
+	// Example: Mon 7 Dec 2026 -> getDay() is 1, so isCopticDay(Date.MONDAY) is true.
+	// It used to compare the day of the MONTH instead: 7 Dec 2026 is Hathor 28, and 28 == 1 is false.
+	// So "Monday" was only true on the 1st of each Coptic month, whatever the weekday.
+	function isCopticDay(i) { return copticDate.getDay() == i; }
 
 	function isMondays(bool) {
 		if (isSundayEveningService()) return false;
@@ -543,11 +551,22 @@ export const SeasonEvaluator = (() => {
 	function isFeast() {
 		return isInSeason('Feasts', 'noreflection');
 	}
+	// Group seasons (parents in data/seasons.js) are true when any child season is true.
+	// Example: on Theophany (19 Jan), FeastsOfTheLordPeriods is true, because Theophany is one of its children.
+	// The next two functions had no `return`, so they gave back undefined. A rule like !MinorFeastsOfTheLord was then always true.
 	function isFeastsOfTheLordPeriods() {
-		isInSeason('FeastsOfTheLordPeriods', 'noreflection');
+		return isInSeason('FeastsOfTheLordPeriods', 'noreflection');
 	}
 	function isMinorFeastsOfTheLord() {
-		isInSeason('MinorFeastsOfTheLord', 'noreflection');
+		return isInSeason('MinorFeastsOfTheLord', 'noreflection');
+	}
+	// The next two groups had no function. Pages using them (e.g. the Nativity liturgy page) crashed with
+	// "SeasonEvaluator.isMajorFeastsOfTheLord is not a function".
+	function isMajorFeastsOfTheLordPeriods() {
+		return isInSeason('MajorFeastsOfTheLordPeriods', 'noreflection');
+	}
+	function isMajorFeastsOfTheLord() {
+		return isInSeason('MajorFeastsOfTheLord', 'noreflection');
 	}
 	function isFasts() {
 		return isInSeason('Fasts', 'noreflection');
@@ -692,75 +711,25 @@ export const SeasonEvaluator = (() => {
 		return isDateInRange(Occasions.THEOPHANY_PARAMOUN_START, Occasions.THEOPHANY_PARAMOUN_END, true, true);
 	}
 
+	// A "5th Sunday" is a Sunday on the 29th or 30th of a COPTIC month.
+	// Example: Sun 8 Nov 2026 is Paope 29 (month 2, day 29), so it is a 5th Sunday.
+	// This used getMonth() / getDate(), the GREGORIAN month and day (10 and 8 here), so it checked the wrong days.
 	function isFifthSunday() {
-		const monthOfYear = copticDate.getMonth();
-		return (monthOfYear != 12 || doesNesiHaveASunday()) && !isFourthSundayOfThoout() && isCopticSunday() && copticDate.getDate() > 28;
+		const month = Number(copticDate.toCoptic().month);
+		const day = Number(copticDate.toCoptic().day);
+		return (month != 12 || doesNesiHaveASunday()) && !isFourthSundayOfThoout() && isCopticSunday() && day > 28;
 	}
 
+	// months 1-6: Thoout to Meshir
 	function is5thSundayOfFirstSixMonths() {
-		if (!isFifthSunday()) {
-			return false;
-		}
-		const monthOfYear = copticDate.getMonth();
-
-		if (monthOfYear != 1) {
-			const monthOfYear2 = copticDate.getMonth();
-
-			if (monthOfYear2 != 2) {
-				const monthOfYear3 = copticDate.getMonth();
-
-				if (monthOfYear3 != 3) {
-					const monthOfYear4 = copticDate.getMonth();
-
-					if (monthOfYear4 != 4) {
-						const monthOfYear5 = copticDate.getMonth();
-
-						if (monthOfYear5 != 5) {
-							const monthOfYear6 = copticDate.getMonth();
-
-							if (monthOfYear6 == 6) {
-								return true;
-							}
-							return false;
-						}
-					}
-				}
-			}
-		}
-		return true;
+		const month = Number(copticDate.toCoptic().month);
+		return isFifthSunday() && month >= 1 && month <= 6;
 	}
 
+	// months 7-12: Paremhotep to Mesore
 	function is5thSundayOfLastSixMonths() {
-		if (!isFifthSunday()) {
-			return false;
-		}
-		const monthOfYear = copticDate.getMonth();
-
-		if (monthOfYear != 9) {
-			const monthOfYear2 = copticDate.getMonth();
-
-			if (monthOfYear2 != 10) {
-				const monthOfYear3 = copticDate.getMonth();
-
-				if (monthOfYear3 != 11) {
-					const monthOfYear4 = copticDate.getMonth();
-
-					if (monthOfYear4 != 12) {
-						const monthOfYear5 = copticDate.getMonth();
-
-						if (monthOfYear5 != 7) {
-							const monthOfYear6 = copticDate.getMonth();
-
-							if (monthOfYear6 == 8) {
-								return true;
-							}
-							return false;
-						}
-					}
-				}
-			}
-		}
-		return true;
+		const month = Number(copticDate.toCoptic().month);
+		return isFifthSunday() && month >= 7 && month <= 12;
 	}
 
 	function isPentecostPeriod() {
@@ -944,6 +913,8 @@ export const SeasonEvaluator = (() => {
 		isFeasts: isFeast,
 		isFeastOfTheCross,
 		isFeastsOfTheLordPeriods,
+		isMajorFeastsOfTheLordPeriods,
+		isMajorFeastsOfTheLord,
 		isMinorFeastsOfTheLord,
 		isFasts,
 		isWeekdayFastingDays,
